@@ -32,7 +32,7 @@ public class MixedSecurityController {
 
 
     @GetMapping("/redirect-lang")
-    public void httpResponseSplitting(@RequestParam(defaultValue = "es") String lang,
+    public void httpReq(@RequestParam(defaultValue = "es") String lang,
                                       HttpServletResponse response) throws IOException {
         response.setHeader("Set-Cookie", "user_lang=" + lang);
         response.addHeader("X-Custom-Lang", lang);
