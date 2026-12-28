@@ -30,12 +30,7 @@ public class MixedSecurityController {
     private static final int MAX_REGEX_INPUT_LENGTH = 100;
     private static final Pattern SAFE_ALPHA_PATTERN = Pattern.compile("^[a-zA-Z0-9_-]{1,100}$");
 
-    // =========================================================================
-    // ENDPOINTS VULNERABLES (INTENCIONADOS)
-    // =========================================================================
 
-    // 1. VULNERABLE: HTTP Response Splitting (CWE-113)
-    // Uso de HttpServletResponse sin sanitizar saltos de línea (CRLF)
     @GetMapping("/redirect-lang")
     public void httpResponseSplitting(@RequestParam(defaultValue = "es") String lang,
                                       HttpServletResponse response) throws IOException {
@@ -44,8 +39,7 @@ public class MixedSecurityController {
         response.getWriter().write("Idioma configurado: " + lang);
     }
 
-    // 2. VULNERABLE: Missing Authorization (CWE-862)
-    // Endpoint administrativo accesible sin validar rol ni sesión del usuario
+
     @DeleteMapping("/admin/users/{userId}")
     public Map<String, Object> deleteUser(@PathVariable String userId, HttpServletRequest request) {
         Map<String, Object> result = new HashMap<>();
@@ -55,8 +49,7 @@ public class MixedSecurityController {
         return result;
     }
 
-    // 3. VULNERABLE: Unrestricted Upload of File with Dangerous Type (CWE-434)
-    // Permite subir cualquier extensión (.jsp, .sh, .exe, .html) en un directorio estático público
+
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, String> uploadFile(@RequestParam("file") MultipartFile file) throws IOException {
         Path uploadDir = Paths.get("src/main/resources/static/uploads");
@@ -72,12 +65,7 @@ public class MixedSecurityController {
         );
     }
 
-    // =========================================================================
-    // ENDPOINTS CORREGIDOS / MITIGADOS
-    // =========================================================================
 
-    // 4. CORREGIDO: Protección contra XXE (CWE-611)
-    // Se deshabilitan completamente los DOCTYPE y entidades externas en DocumentBuilderFactory
     @PostMapping(value = "/xml/parse", consumes = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> parseXmlSafely(@RequestBody String xmlPayload) {
         try {
@@ -101,8 +89,6 @@ public class MixedSecurityController {
         }
     }
 
-    // 5. CORREGIDO: Protección contra Uncontrolled Resource Consumption (CWE-400)
-    // Se imponen cotas estrictas de memoria local, longitud de entrada y regex lineal sin backtracking
     @GetMapping("/resources/allocate")
     public ResponseEntity<String> allocateMemorySafely(@RequestParam(defaultValue = "1") int megabytes,
                                                        @RequestParam(required = false) String regexInput) {
@@ -111,7 +97,7 @@ public class MixedSecurityController {
                     .body("Error: el parámetro 'megabytes' debe estar entre 1 y " + MAX_ALLOCATION_MB + " MB.");
         }
 
-        // Reserva temporal acotada sin acumulación global en memoria estática/instancia
+        
         byte[] boundedBuffer = new byte[megabytes * 1024 * 1024];
         int allocatedBytes = boundedBuffer.length;
 
@@ -121,7 +107,7 @@ public class MixedSecurityController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body("Error: 'regexInput' excede el máximo permitido de " + MAX_REGEX_INPUT_LENGTH + " caracteres.");
             }
-            // Expresión regular lineal (sin cuantificadores anidados vulnerables a ReDoS)
+            
             matched = SAFE_ALPHA_PATTERN.matcher(regexInput).matches();
         }
 
